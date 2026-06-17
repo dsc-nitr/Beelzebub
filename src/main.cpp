@@ -2,35 +2,62 @@
 #include <iostream>
 
 int main() {
-    // std::endl forces the terminal to show the text instantly!
-    std::cout << "=======================================" << std::endl;
-    std::cout << "     RISC-V MEMORY READ/WRITE TEST     " << std::endl;
-    std::cout << "=======================================" << std::endl;
+    std::cout << "==================================================\n";
+    std::cout << "    RISC-V CPU SIMULATOR STEP-BY-STEP\n";
+    std::cout << "==================================================\n";
 
     CPU cpu;
 
-    uint32_t test_address = 0x1000;
-    uint32_t value_to_write = 0xDEADBEEF;
+    // 1. The senior's binary program array
+    uint32_t program[] = {
+        0x20802283, // lw x5, 520(x0)
+        0x20402303, // lw x6, 516(x0)
+        0x006283B3, // add x7, x5, x6
+        0x00000863, // beq x0, x0, 16
+        0x005383B3, // add x7, x7, x5
+        0x406282B3, // sub x5, x5, x6
+        0xFF5FF06F, // jal x0, -12
+        0x20702023, // sw x7, 512(x0)
+        0x00000000  // Halt condition signature
+    };
+    int num_instructions = sizeof(program) / sizeof(program[0]);
 
-    // Fixed the multi-line statement onto clean, individual streams
-    std::cout << "Writing value: 0x" << std::hex << value_to_write << std::endl;
-    std::cout << "Target address: 0x" << std::hex << test_address << std::endl;
+    // 2. Load instructions into virtual memory space starting at address 0x00
+    for (int i = 0; i < num_instructions; i++) {
+        cpu.memory_write_word(i * 4, program[i]);
+    }
 
-    cpu.memory_write_word(test_address, value_to_write);
+    // 3. Write data values into expected memory allocations 
+    cpu.memory_write_word(520, 5); // Target value for register x5
+    cpu.memory_write_word(516, 1); // Target value for register x6
 
-    std::cout << "Reading back data..." << std::endl;
-    uint32_t read_value = cpu.memory_read_word(test_address);
+    std::cout << "Program instructions and initial memory values loaded successfully.\n";
+    std::cout << "Starting simulation execution clock...\n";
 
-    std::cout << "=======================================" << std::endl;
-    std::cout << "VERIFICATION RESULTS:" << std::endl;
-    std::cout << "Value Written: 0x" << std::hex << value_to_write << std::endl;
-    std::cout << "Value Read:    0x" << std::hex << read_value << std::endl;
-    std::cout << "=======================================" << std::endl;
+    // 4. Execution core runtime loop block
+    int steps = 0;
+    
+    while(cpu.cpu_step() == 1)
+{
+    steps++;
 
-    if (read_value == value_to_write) {
-        std::cout << "Status: PASS (Memory functions work perfectly!)" << std::endl;
+    if(steps > 10)
+    {
+        std::cout << "\n[ALERT] Safety Guard Triggered.\n";
+        break;
+    }
+}
+
+    // 5. Verification checks matching your senior's output rules
+    uint32_t final_sum = cpu.memory_read_word(512); // Reads back stored result from 0x200
+    
+    std::cout << "\nExecution stopped after " << steps << " simulation steps.\n";
+    std::cout << "Final sum result found at memory address 512 (0x200): " << std::dec << final_sum << "\n";
+    
+    if (final_sum == 6) {
+        std::cout << "STATUS: PASS\n";
     } else {
-        std::cout << "Status: FAIL (Data mismatch detected.)" << std::endl;
+        std::cout << "STATUS: FAIL (Expected: 6, Got: " << final_sum << ")\n";
     }
 
     return 0;
